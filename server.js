@@ -11,15 +11,15 @@ async function loadTelegramPhoto(id){
  if(!token||!/^\d+$/.test(id))return null;
  const cached=photoCache.get(id);if(cached&&cached.until>Date.now())return cached.data;
  try{
- const api=async(method,params)=>{const response=await fetch('https://api.telegram.org/bot'+token+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(params),signal:AbortSignal.timeout(3500)});const body=await response.json();if(!body.ok)throw Error('Telegram API');return body.result;};
+ const api=async(method,params)=>{const response=await fetch('https://api.telegram.org/bot'+token+'/'+method,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(params),signal:AbortSignal.timeout(3500)});const body=await response.json();if(!body.ok){console.log('Avatar: Telegram API',method,body.error_code);throw Error('Telegram API');}return body.result;};
  const photos=await api('getUserProfilePhotos',{user_id:Number(id),limit:1});
- const sizes=photos.photos?.[0];if(!sizes?.length)return null;
+ const sizes=photos.photos?.[0];if(!sizes?.length){console.log('Avatar: no visible profile photos');return null;}
  const file=await api('getFile',{file_id:sizes[0].file_id});
- if(!file.file_path)return null;
+ if(!file.file_path){console.log('Avatar: missing file path');return null;}
  const response=await fetch('https://api.telegram.org/file/bot'+token+'/'+file.file_path,{signal:AbortSignal.timeout(3500)});
- if(!response.ok)return null;
- const bytes=Buffer.from(await response.arrayBuffer());if(bytes.length>262144||bytes.length<3||bytes[0]!==255||bytes[1]!==216)return null;
- const data='data:image/jpeg;base64,'+bytes.toString('base64');
+ if(!response.ok){console.log('Avatar: download HTTP',response.status);return null;}
+ const bytes=Buffer.from(await response.arrayBuffer());if(bytes.length>262144||bytes.length<3||bytes[0]!==255||bytes[1]!==216){console.log('Avatar: invalid image',bytes.length);return null;}
+ console.log('Avatar: photo loaded');const data='data:image/jpeg;base64,'+bytes.toString('base64');
  if(photoCache.size>=256)photoCache.delete(photoCache.keys().next().value);
  photoCache.set(id,{data,until:Date.now()+3600000});return data;
  }catch{console.warn('Telegram profile photo unavailable');return null;}
