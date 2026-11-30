@@ -16,7 +16,7 @@ async function rewardWinners(matchId,ids){if(!matchId||!token||!await rewardsRea
 io.on('connection',s=>{s.on('wallet:get',async(_data,ack)=>{if(typeof ack!=='function')return;try{if(!s.data.user||!token)throw Error('Нет авторизации Telegram');if(!await shopReady)throw Error('Магазин временно недоступен');const id=s.data.user.id;await db.query('INSERT INTO bunker_wallets (telegram_id) VALUES ($1) ON CONFLICT DO NOTHING',[id]);const result=await db.query('SELECT balance FROM bunker_wallets WHERE telegram_id=$1',[id]);ack({ok:true,balance:Number(result.rows[0].balance)});}catch(e){ack({error:'Баланс недоступен'});}});});
 
 
-const framePrices=new Map([['Стальная',100],['Броня',250],['Неон',500],['Огонь',1000],['Радиация',1000]]);
+const framePrices=new Map([['Стальная',100],['Броня',250],['Неон',500],['Огонь',1000],['Радиация',1000],['Готика',5000]]);
 const framesReady=shopReady.then(async ok=>{if(!ok)return false;try{await db.query('CREATE TABLE IF NOT EXISTS bunker_frames (telegram_id TEXT NOT NULL REFERENCES bunker_wallets(telegram_id), frame TEXT NOT NULL, PRIMARY KEY(telegram_id,frame))');console.log('Shop frames table OK');return true;}catch{console.error('Shop frames table failed');return false;}});
 const activeFramesReady=framesReady.then(async ok=>{if(!ok)return false;try{await db.query('CREATE TABLE IF NOT EXISTS bunker_active_frames (telegram_id TEXT PRIMARY KEY, frame TEXT NOT NULL, FOREIGN KEY(telegram_id,frame) REFERENCES bunker_frames(telegram_id,frame) ON DELETE CASCADE)');console.log('Shop active frames OK');return true;}catch{console.error('Shop active frames failed');return false;}});
 io.on('connection',s=>{
